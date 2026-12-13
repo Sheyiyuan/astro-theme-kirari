@@ -1,0 +1,179 @@
+---
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { url } from "@utils/url-utils";
+import { Icon } from "astro-icon/components";
+import { siteConfig } from "@/config";
+import { type ProjectStatus, projectGroups } from "@/constants/projects";
+
+const pageTitle = "工坊";
+const pageDescription = `${siteConfig.title} 的作品展示与项目清单。`;
+
+const statusBadgeClass: Record<ProjectStatus, string> = {
+	active:
+		"project-status-active bg-[var(--btn-regular-bg)] text-[var(--primary)]",
+	collab:
+		"bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20",
+	toy: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20",
+	archive:
+		"bg-black/5 dark:bg-white/10 text-50 border border-black/10 dark:border-white/10",
+};
+---
+
+<MainGridLayout title={pageTitle} description={pageDescription}>
+	<div class="flex flex-col gap-4 mb-4">
+		<!-- 页面头部 -->
+		<section
+			class="card-base onload-animation rounded-[var(--radius-large)] px-6 md:px-9 py-6"
+			style="animation-delay: var(--content-delay);"
+		>
+			<span data-pagefind-meta="title" class="sr-only">{pageTitle}</span>
+			<div class="flex flex-wrap items-center justify-between gap-4">
+				<div class="flex items-center gap-3.5 min-w-0">
+					<span class="w-12 h-12 md:w-14 md:h-14 rounded-2xl shrink-0 flex items-center justify-center bg-[var(--btn-regular-bg)] text-[var(--primary)]">
+						<Icon name="material-symbols:construction-rounded" class="text-2xl md:text-3xl" />
+					</span>
+					<div class="min-w-0">
+						<h1
+							class="font-bold text-2xl md:text-3xl text-90 relative pl-4
+								before:w-1.5 before:h-6 before:rounded-full before:bg-[var(--primary)]
+								before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2"
+						>
+							作品与项目工坊
+						</h1>
+						<p class="text-75 text-sm md:text-base mt-1.5">
+							这里收录了个人维护的开源项目、协作作品与实验性小工具，可在 <code class="text-xs px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10">src/constants/projects.ts</code> 中自由定制。
+						</p>
+					</div>
+				</div>
+				<a
+					href={url("/about/")}
+					class="btn-regular rounded-lg h-9 px-3.5 text-sm gap-1.5 shrink-0"
+				>
+					<span>关于本站</span>
+					<Icon name="material-symbols:chevron-right-rounded" class="text-lg" />
+				</a>
+			</div>
+		</section>
+
+		<!-- 作品分组卡片墙 -->
+		{
+			projectGroups.map((group, groupIndex) => (
+				<section
+					class="card-base onload-animation rounded-[var(--radius-large)] px-6 md:px-9 py-6"
+					style={`animation-delay: calc(var(--content-delay) + ${(groupIndex + 1) * 50}ms);`}
+				>
+					<div class="flex items-center justify-between gap-3 mb-4">
+						<div>
+							<h2
+								class="font-bold text-lg md:text-xl text-90 relative pl-3.5
+									before:w-1 before:h-4 before:rounded-md before:bg-[var(--primary)]
+									before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2"
+							>
+								{group.title}
+							</h2>
+							<p class="text-50 text-xs md:text-sm mt-1 pl-3.5">{group.subtitle}</p>
+						</div>
+						{group.icon && (
+							<span class="w-10 h-10 rounded-xl shrink-0 flex items-center justify-center bg-black/[0.04] dark:bg-white/[0.06] text-[var(--primary)]">
+								<Icon name={group.icon} class="text-xl" />
+							</span>
+						)}
+					</div>
+
+					<div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+						{group.items.map((item) => (
+							<article class="project-card group rounded-xl p-4 flex flex-col justify-between gap-3.5 border border-black/[0.08] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.03] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+								<div class="flex flex-col gap-2.5">
+									<div class="flex items-start justify-between gap-2">
+										<div class="flex items-center gap-2.5 min-w-0">
+											<span class="w-9 h-9 rounded-lg shrink-0 flex items-center justify-center bg-[var(--btn-regular-bg)] text-[var(--primary)]">
+												<Icon name={item.icon} class="text-xl" />
+											</span>
+											<h3 class="font-bold text-base text-90 truncate group-hover:text-[var(--primary)] transition-colors">
+												{item.name}
+											</h3>
+										</div>
+										<span
+											class:list={[
+												"shrink-0 text-[0.7rem] font-medium px-2 py-0.5 rounded-full leading-5",
+												statusBadgeClass[item.status],
+											]}
+										>
+											{item.statusLabel}
+										</span>
+									</div>
+
+									<p class="text-75 text-sm leading-relaxed">{item.tagline}</p>
+								</div>
+
+								<div class="flex flex-col gap-3 pt-1">
+									<div class="flex flex-wrap gap-1.5">
+										{item.tags.map((tag) => (
+											<span class="text-xs px-2 py-0.5 rounded-md bg-black/[0.04] dark:bg-white/[0.06] text-50">
+												{tag}
+											</span>
+										))}
+									</div>
+
+									<div class="flex flex-wrap items-center gap-2 pt-1 border-t border-black/[0.06] dark:border-white/[0.06]">
+										{item.repo && (
+											<a
+												href={item.repo}
+												target="_blank"
+												rel="noopener noreferrer"
+												class="inline-flex items-center gap-1.5 text-xs font-medium text-75 hover:text-[var(--primary)] transition-colors px-2 py-1 -ml-2 rounded-md hover:bg-[var(--btn-plain-bg-hover)]"
+											>
+												<Icon name="fa6-brands:github" class="text-sm" />
+												<span>GitHub</span>
+												<Icon
+													name="fa6-solid:arrow-up-right-from-square"
+													class="text-[0.65rem] opacity-55"
+												/>
+											</a>
+										)}
+										{item.link && (
+											<a
+												href={item.link}
+												target="_blank"
+												rel="noopener noreferrer"
+												class="inline-flex items-center gap-1 text-xs font-medium text-75 hover:text-[var(--primary)] transition-colors px-2 py-1 rounded-md hover:bg-[var(--btn-plain-bg-hover)]"
+											>
+												<span>{item.linkLabel || "更多链接"}</span>
+												<Icon
+													name="fa6-solid:arrow-up-right-from-square"
+													class="text-[0.65rem] opacity-55"
+												/>
+											</a>
+										)}
+										{item.postUrl && (
+											<a
+												href={url(item.postUrl)}
+												class="inline-flex items-center gap-1 text-xs font-medium text-[var(--primary)] hover:opacity-80 transition-opacity px-2 py-1 rounded-md hover:bg-[var(--btn-plain-bg-hover)] ml-auto"
+											>
+												<span>{item.postLabel || "相关文章"}</span>
+												<Icon
+													name="material-symbols:chevron-right-rounded"
+													class="text-base"
+												/>
+											</a>
+										)}
+									</div>
+								</div>
+							</article>
+						))}
+					</div>
+				</section>
+			))
+		}
+	</div>
+</MainGridLayout>
+
+<style>
+	.project-status-active {
+		border: 1px solid color-mix(in oklch, var(--primary) 24%, transparent);
+	}
+
+	.project-card:hover {
+		border-color: color-mix(in oklch, var(--primary) 42%, transparent);
+	}
+</style>

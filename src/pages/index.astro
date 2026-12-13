@@ -6,21 +6,61 @@ import { i18n } from "@i18n/translation";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
 import { getSortedEssays, getSortedPosts } from "@utils/content-utils";
 import { getPostUrlBySlug, url } from "@utils/url-utils";
-import { homePageConfig } from "@/config";
-import { HomeSectionPreset } from "@/types/config";
 import { Icon } from "astro-icon/components";
+import { homePageConfig, profileConfig, siteConfig } from "@/config";
+import { HomeSectionPreset } from "@/types/config";
 
 type GalleryImage = { src: string; alt?: string };
 
-const essaysCount = Math.max(
-	0,
-	Number(homePageConfig?.recentEssays?.count ?? 0),
-);
-const postsCount = Math.max(0, Number(homePageConfig?.recentPosts?.count ?? 0));
+interface NowStatusConfig {
+	enable: boolean;
+	label: string;
+	text: string;
+	updated?: string;
+	icon?: string;
+	link?: string;
+}
+
+interface IntroAnimationConfig {
+	enable: boolean;
+	durationMs?: number;
+	signature?: string;
+	subtitle?: string;
+}
+
+const homeConfig = homePageConfig as typeof homePageConfig & {
+	nowStatus?: NowStatusConfig;
+	introAnimation?: IntroAnimationConfig;
+};
+
+const essaysCount = Math.max(0, Number(homeConfig?.recentEssays?.count ?? 0));
+const postsCount = Math.max(0, Number(homeConfig?.recentPosts?.count ?? 0));
 
 const sections =
-	homePageConfig?.sections ??
+	homeConfig?.sections ??
 	([HomeSectionPreset.Essays, HomeSectionPreset.Posts] as const);
+
+const nowStatus = homeConfig?.nowStatus?.enable
+	? homeConfig.nowStatus
+	: undefined;
+const introAnimation = homeConfig?.introAnimation?.enable
+	? homeConfig.introAnimation
+	: undefined;
+const introDurationMs = Math.max(
+	300,
+	Number(introAnimation?.durationMs ?? 1050),
+);
+const rawSignature =
+	introAnimation?.signature?.trim() ||
+	siteConfig.zenBg?.signature?.trim() ||
+	"";
+const signatureUrl = rawSignature
+	? rawSignature.startsWith("/")
+		? url(rawSignature)
+		: rawSignature
+	: "";
+const introSubtitle = introAnimation?.subtitle ?? siteConfig.subtitle;
+const welcomeLead = siteConfig.subtitle || profileConfig.bio || "";
 
 const [allEssays, allPosts] = await Promise.all([
 	getSortedEssays(),
@@ -46,8 +86,206 @@ const interval = 50;
 ---
 
 <MainGridLayout sidebarContentType="all">
-	    <div class="flex flex-col gap-4 mb-4">
-	        {sections.map((section) => {
+	{introAnimation && (
+		<>
+			<div
+				id="home-intro-curtain"
+				class="home-intro-curtain fixed inset-0 z-[80] hidden items-center justify-center cursor-pointer select-none"
+				role="presentation"
+				aria-hidden="true"
+				title="点击跳过"
+			>
+				<div class="home-intro-inner flex flex-col items-center gap-3 px-6 text-center">
+					{signatureUrl && (
+						<div
+							class="home-intro-signature w-28 h-28 md:w-36 md:h-36"
+							style={`--sig-url: url('${signatureUrl}');`}
+						></div>
+					)}
+					<div class="home-intro-title text-lg md:text-xl font-bold tracking-[0.2em] text-90">
+						{siteConfig.title}
+					</div>
+					{introSubtitle && (
+						<div class="home-intro-subtitle text-xs md:text-sm tracking-wider text-50">
+							{introSubtitle}
+						</div>
+					)}
+				</div>
+			</div>
+			<script is:inline define:vars={{ introDurationMs }}>
+				(() => {
+					const curtain = document.getElementById('home-intro-curtain');
+					if (!curtain) return;
+					const KEY = 'kirari_home_intro_seen';
+					let alreadySeen = false;
+					try {
+						alreadySeen = sessionStorage.getItem(KEY) === '1';
+					} catch {}
+					const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+					const viaSwup = document.documentElement.classList.contains('swup-navigated');
+					if (alreadySeen || reduced || viaSwup) {
+						curtain.remove();
+						return;
+					}
+					try {
+						sessionStorage.setItem(KEY, '1');
+					} catch {}
+
+					curtain.classList.remove('hidden');
+					curtain.classList.add('flex', 'is-playing');
+
+					let closed = false;
+					const dismiss = () => {
+						if (closed) return;
+						closed = true;
+						curtain.classList.add('is-leaving');
+						window.setTimeout(() => {
+							curtain.remove();
+						}, 380);
+					};
+
+					curtain.addEventListener('click', dismiss, { once: true });
+					window.addEventListener('keydown', dismiss, { once: true });
+					window.setTimeout(dismiss, introDurationMs);
+				})();
+			</script>
+		</>
+	)}
+
+	<div class="flex flex-col gap-4 mb-4">
+		<!-- 首页欢迎卡片 -->
+		<section
+			class="welcome-card card-base onload-animation relative overflow-hidden rounded-[var(--radius-large)] px-6 md:px-9 py-6 md:py-7 mb-2"
+			style="animation-delay: var(--content-delay);"
+		>
+			{signatureUrl && (
+				<div
+					aria-hidden="true"
+					class="welcome-signature-watermark pointer-events-none select-none absolute -top-2 right-4 md:right-7 w-28 h-28 md:w-36 md:h-36 bg-neutral-900/[0.05] dark:bg-white/[0.06]"
+					style={`--sig-url: url('${signatureUrl}');`}
+				></div>
+			)}
+
+			<div class="relative z-10 flex flex-col gap-5">
+				<!-- 欢迎抬头 -->
+				<div class="flex items-center gap-3.5">
+					<span class="w-12 h-12 md:w-14 md:h-14 rounded-2xl shrink-0 flex items-center justify-center bg-[var(--btn-regular-bg)] text-[var(--primary)]">
+						<Icon name="material-symbols:explore-outline-rounded" class="text-2xl md:text-3xl" />
+					</span>
+					<div class="min-w-0">
+						<div class="text-[0.7rem] font-mono tracking-[0.18em] uppercase text-[var(--primary)] opacity-85 font-semibold">
+							WELCOME · {profileConfig.name}
+						</div>
+						<h1 class="font-bold text-xl md:text-2xl text-90 mt-0.5 truncate">
+							{siteConfig.title}
+						</h1>
+					</div>
+				</div>
+
+				{welcomeLead && (
+					<p class="text-75 text-sm md:text-[0.95rem] leading-relaxed">
+						{welcomeLead}
+					</p>
+				)}
+
+				<!-- 快捷路标 3 列小卡 -->
+				<div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+					<a
+						href={url("/passage/")}
+						class="welcome-shortcut group rounded-xl p-3.5 flex flex-col justify-between gap-2 border border-black/[0.07] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.03] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--btn-plain-bg-hover)]"
+					>
+						<div class="flex items-center justify-between gap-2">
+							<span class="inline-flex items-center gap-2 font-bold text-sm text-90 group-hover:text-[var(--primary)] transition-colors">
+								<Icon name="material-symbols:article-outline-rounded" class="text-lg text-[var(--primary)]" />
+								<span>{i18n(I18nKey.passage)}</span>
+							</span>
+							<Icon name="material-symbols:arrow-outward-rounded" class="text-base text-30 group-hover:text-[var(--primary)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+						</div>
+						<p class="text-xs text-50 leading-relaxed">技术文章、深度长文与实践总结</p>
+					</a>
+
+					<a
+						href={url("/essays/")}
+						class="welcome-shortcut group rounded-xl p-3.5 flex flex-col justify-between gap-2 border border-black/[0.07] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.03] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--btn-plain-bg-hover)]"
+					>
+						<div class="flex items-center justify-between gap-2">
+							<span class="inline-flex items-center gap-2 font-bold text-sm text-90 group-hover:text-[var(--primary)] transition-colors">
+								<Icon name="material-symbols:auto-stories-outline-rounded" class="text-lg text-[var(--primary)]" />
+								<span>{i18n(I18nKey.essays)}</span>
+							</span>
+							<Icon name="material-symbols:arrow-outward-rounded" class="text-base text-30 group-hover:text-[var(--primary)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+						</div>
+						<p class="text-xs text-50 leading-relaxed">灵感片段、日常随笔与即时记录</p>
+					</a>
+
+					<a
+						href={url("/projects/")}
+						class="welcome-shortcut group rounded-xl p-3.5 flex flex-col justify-between gap-2 border border-black/[0.07] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.03] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--btn-plain-bg-hover)]"
+					>
+						<div class="flex items-center justify-between gap-2">
+							<span class="inline-flex items-center gap-2 font-bold text-sm text-90 group-hover:text-[var(--primary)] transition-colors">
+								<Icon name="material-symbols:construction-rounded" class="text-lg text-[var(--primary)]" />
+								<span>作品工坊</span>
+							</span>
+							<Icon name="material-symbols:arrow-outward-rounded" class="text-base text-30 group-hover:text-[var(--primary)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+						</div>
+						<p class="text-xs text-50 leading-relaxed">开源项目、工具集合与实验作品</p>
+					</a>
+				</div>
+
+				<!-- 底部可选 Now 状态条 + 快捷入口 -->
+				<div class="flex flex-wrap items-center justify-between gap-3 pt-3.5 border-t border-black/[0.07] dark:border-white/[0.08]">
+					{nowStatus ? (
+						<div class="flex flex-wrap items-center gap-2 text-xs min-w-0">
+							<span class="inline-flex items-center gap-1.5 font-mono font-semibold text-75 pr-1 shrink-0">
+								<span class="relative flex h-2 w-2">
+									<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-65"></span>
+									<span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+								</span>
+								{nowStatus.icon && (
+									<Icon name={nowStatus.icon} class="text-sm text-[var(--primary)]" />
+								)}
+								<span>{nowStatus.label}</span>
+							</span>
+							{nowStatus.link ? (
+								<a
+									href={nowStatus.link.startsWith("/") ? url(nowStatus.link) : nowStatus.link}
+									target={nowStatus.link.startsWith("http") ? "_blank" : undefined}
+									rel={nowStatus.link.startsWith("http") ? "noopener noreferrer" : undefined}
+									class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 bg-black/[0.04] dark:bg-white/[0.06] text-90 font-medium hover:text-[var(--primary)] transition-colors"
+								>
+									<span>{nowStatus.text}</span>
+									{nowStatus.updated && (
+										<span class="text-50 font-normal">· {nowStatus.updated}</span>
+									)}
+								</a>
+							) : (
+								<span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 bg-black/[0.04] dark:bg-white/[0.06] text-90 font-medium">
+									<span>{nowStatus.text}</span>
+									{nowStatus.updated && (
+										<span class="text-50 font-normal">· {nowStatus.updated}</span>
+									)}
+								</span>
+							)}
+						</div>
+					) : (
+						<div class="text-xs text-50">
+							探索最新动态与文章归档
+						</div>
+					)}
+					<div class="flex items-center gap-2 shrink-0">
+						<a href={url("/about/")} class="btn-regular rounded-lg h-8 px-3 text-xs font-semibold">
+							{i18n(I18nKey.about)}
+						</a>
+						<a href={url("/archive/")} class="btn-regular rounded-lg h-8 px-3 text-xs font-semibold">
+							{i18n(I18nKey.archive)}
+						</a>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		{sections.map((section) => {
 			if (section === HomeSectionPreset.Essays) {
 				return (
 					<>
@@ -65,7 +303,7 @@ const interval = 50;
 						</section>
 
 						{essaysWithGallery.length === 0 ? (
-								<div class="card-base onload-animation rounded-[var(--radius-large)] px-6 md:px-9 py-6 text-75" style="animation-delay: var(--content-delay);">
+							<div class="card-base onload-animation rounded-[var(--radius-large)] px-6 md:px-9 py-6 text-75" style="animation-delay: var(--content-delay);">
 								{i18n(I18nKey.noEssays)}
 							</div>
 						) : (
@@ -79,7 +317,6 @@ const interval = 50;
 									/>
 								))}
 							</div>
-
 						)}
 					</>
 				);
@@ -124,7 +361,6 @@ const interval = 50;
 									></PostCard>
 								))}
 							</div>
-
 						)}
 					</>
 				);
@@ -134,3 +370,90 @@ const interval = 50;
 		})}
 	</div>
 </MainGridLayout>
+
+<style>
+	.welcome-shortcut:hover {
+		border-color: color-mix(in oklch, var(--primary) 40%, transparent);
+	}
+
+	.welcome-signature-watermark {
+		-webkit-mask-image: var(--sig-url);
+		mask-image: var(--sig-url);
+		-webkit-mask-repeat: no-repeat;
+		mask-repeat: no-repeat;
+		-webkit-mask-size: contain;
+		mask-size: contain;
+		-webkit-mask-position: right top;
+		mask-position: right top;
+	}
+
+	.home-intro-curtain {
+		background: color-mix(in oklch, var(--page-bg) 82%, transparent);
+		-webkit-backdrop-filter: blur(22px);
+		backdrop-filter: blur(22px);
+		opacity: 1;
+		transition: opacity 360ms cubic-bezier(0.22, 1, 0.36, 1), transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	.home-intro-curtain.is-leaving {
+		opacity: 0;
+		transform: translateY(-10px);
+		pointer-events: none;
+	}
+
+	.home-intro-signature {
+		background-color: var(--primary);
+		-webkit-mask-image: var(--sig-url);
+		mask-image: var(--sig-url);
+		-webkit-mask-repeat: no-repeat;
+		mask-repeat: no-repeat;
+		-webkit-mask-size: contain;
+		mask-size: contain;
+		-webkit-mask-position: center;
+		mask-position: center;
+		clip-path: inset(0 100% 0 0);
+		opacity: 0;
+	}
+
+	.home-intro-curtain.is-playing .home-intro-signature {
+		animation: intro-sig-reveal 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+	}
+
+	.home-intro-title,
+	.home-intro-subtitle {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+
+	.home-intro-curtain.is-playing .home-intro-title {
+		animation: intro-text-in 420ms cubic-bezier(0.22, 1, 0.36, 1) 240ms forwards;
+	}
+
+	.home-intro-curtain.is-playing .home-intro-subtitle {
+		animation: intro-text-in 420ms cubic-bezier(0.22, 1, 0.36, 1) 340ms forwards;
+	}
+
+	@keyframes intro-sig-reveal {
+		0% {
+			clip-path: inset(0 100% 0 0);
+			opacity: 0.25;
+			transform: scale(0.96);
+		}
+		100% {
+			clip-path: inset(0 0 0 0);
+			opacity: 1;
+			transform: scale(1);
+		}
+	}
+
+	@keyframes intro-text-in {
+		0% {
+			opacity: 0;
+			transform: translateY(6px);
+		}
+		100% {
+			opacity: 1;
+			transform: translateY(0);
+		}
+	}
+</style>

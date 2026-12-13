@@ -1,14 +1,14 @@
 ---
 interface Props {
-  summary: string;
-  open?: boolean;
+	summary: string;
+	open?: boolean;
 }
 
 const { summary, open = false } = Astro.props;
 ---
 
 <details open={open} class="collapsible-section">
-  <summary class="collapsible-summary">
+  <summary class="collapsible-summary text-90 hover:text-[var(--primary)] transition-colors">
     <span class="collapsible-arrow" aria-hidden="true"></span>
     <span class="collapsible-text">{summary}</span>
   </summary>
