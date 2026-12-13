@@ -1,12 +1,9 @@
-# Placeholder Images
+# Default Theme Images
 
-This directory should contain your site images:
+This directory holds the default placeholder assets bundled with `astro-theme-kirari`:
 
-- `avatar.png` - Your profile avatar
-- `bg.jpg` - Background image for the site
+- `avatar.webp` — Profile avatar (square, recommended >= 256×256)
+- `bg-light.webp` — Light mode background wallpaper (16:9, recommended >= 1920×1080)
+- `bg-dark.webp` — Dark mode background wallpaper (16:9, recommended >= 1920×1080)
 
-You can replace these placeholder files with your own images.
-
-For best results:
-- Avatar: Square image, at least 200x200 pixels
-- Background: Large image, at least 1920x1080 pixels
+Replace these files or update paths in `src/config.ts` to customize your site.
