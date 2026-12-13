@@ -1,10 +1,10 @@
 ---
-title: "markdown-features"
-published: 2024-01-01 16:00
-description: ""
-image: ""
+title: "Markdown 与写作功能指南"
+published: 2026-01-01 16:00
+description: "涵盖 Kirari 支持的 Markdown 语法、Admonitions、Mermaid、KaTeX、Expressive Code、标题层级规范化与 MDX 写作增强。"
+image: "./images/cover.webp"
 firstLineIndent: "0em"
-tags: ["markdown", "功能指南"]
+tags: ["Markdown", "功能指南", "Kirari"]
 category: "博客书写"
 draft: true
 pin: 0
@@ -12,6 +12,10 @@ lang: ""
 comments: true
 sponsor: true
 ---
+
+:::note[草稿示例说明]
+本篇笔记默认处于草稿状态（`draft: true`），仅在本地开发预览（`pnpm dev`）中可见，不会随生产构建（`pnpm build`）发布到线上页面。
+:::
 
 本指南涵盖了本博客支持的所有 Markdown 语法、扩展功能和自定义组件。
 
@@ -514,3 +518,34 @@ console.log('显示行号')
 ```js wrap
 // 这是一行非常非常非常非常非常非常非常非常非常非常非常非常非常非常非常非常非常非常非常非常非常非常非常非常非常非常长的代码，如果不开启 wrap 就会出现横向滚动条，开启后会自动换行显示
 ```
+
+## 8. Kirari 阅读与排版增强
+
+除了标准与扩展 Markdown 语法外，Kirari 还在构建与阅读阶段内置了多项增强能力：
+
+### 标题层级规范化与目录导轨
+
+- **自动标题层级（`rehype-heading-hierarchy`）**：正文无论从 `#` 还是 `##` 起写，构建时都会自动归一化视觉层级（`data-heading-rank`），无需担心标题字号失衡。
+- **锚点定位防遮挡**：所有标题自动附加锚点链接与 `scroll-margin-top`，点击目录或搜索子章节跳转时不会被顶部导航栏遮挡。
+- **毛玻璃目录卡与进度导轨**：本篇笔记较长，你可以直接在右侧体验毛玻璃目录卡、点状/溢出胶囊导轨以及顶部进度条与「回到顶部」环形进度的同步联动（移动端请查看正文顶部的折叠目录）。
+
+### 按需懒加载与图片灯箱
+
+- **PhotoSwipe 图片灯箱**：正文及封面图片点击即可打开灯箱预览，支持滚轮缩放与双击放大。
+- **零首屏负担**：Mermaid 图表、KaTeX 数学样式与 PhotoSwipe 灯箱均采用动态按需加载，未使用的页面不会引入对应脚本与样式体积。
+
+### 页内实时搜索与高亮定位
+
+在当前页面打开顶栏搜索框时，默认优先搜索本页正文内容，点击结果即可平滑滚动到对应段落并高亮匹配片段，也可以一键切换为全站 Pagefind 搜索。
+
+### MDX 折叠区块组件
+
+当需要将文章写成 `.mdx` 并嵌入交互组件时，可以直接引入内置的 `CollapsibleSection` 折叠面板（已完整适配浅色与深色模式）：
+
+````mdx
+import CollapsibleSection from "@components/misc/CollapsibleSection.astro";
+
+<CollapsibleSection title="点击展开补充说明">
+这里可以放较长的配置片段、附录或折叠说明。
+</CollapsibleSection>
+````

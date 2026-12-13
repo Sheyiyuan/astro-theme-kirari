@@ -192,7 +192,7 @@ function buildEssayFrontmatter({ title, published }) {
 		"---\n" +
 		`published: ${published}\n` +
 		`title: ${JSON.stringify(title)}\n` +
-		`tags: ["随笔"]\n` +
+		"tags: []\n" +
 		"pin: 0\n" +
 		"comments: true\n" +
 		"draft: true\n" +
