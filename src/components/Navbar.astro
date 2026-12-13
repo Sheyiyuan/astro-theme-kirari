@@ -19,14 +19,35 @@ const banner: string | undefined = Astro.props.banner;
 const bannerBasePath: string | undefined = Astro.props.bannerBasePath;
 const currentPath: string = Astro.props.currentPath ?? "";
 
-let links: NavBarLink[] = navBarConfig.links.map(
-	(item: NavBarLink | LinkPreset): NavBarLink => {
-		if (typeof item === "number") {
-			return LinkPresets[item];
-		}
-		return item;
-	},
-);
+type ExtendedNavBarLink = NavBarLink & {
+	children?: (ExtendedNavBarLink | LinkPreset)[];
+	dividerBefore?: boolean;
+};
+
+type ResolvedNavBarLink = Omit<ExtendedNavBarLink, "children"> & {
+	children?: ResolvedNavBarLink[];
+};
+
+const resolveNavLink = (
+	item: ExtendedNavBarLink | LinkPreset,
+): ResolvedNavBarLink => {
+	const raw: ExtendedNavBarLink =
+		typeof item === "number" ? LinkPresets[item] : item;
+	return {
+		name: raw.name,
+		url: raw.url,
+		external: raw.external,
+		dividerBefore: raw.dividerBefore,
+		children: raw.children?.map(resolveNavLink),
+	};
+};
+
+const links: ResolvedNavBarLink[] = (
+	navBarConfig.links as (ExtendedNavBarLink | LinkPreset)[]
+).map(resolveNavLink);
+
+const zenBgEnabled =
+	(siteConfig as { zenBg?: { enable?: boolean } }).zenBg?.enable !== false;
 
 const defaultBackground: NavBarBackground = {
 	type: "color",
@@ -40,8 +61,10 @@ const backgroundOpacity = Math.min(
 );
 const useAutoImage = backgroundConfig.type === "auto" && !!banner;
 const useImage = backgroundConfig.type === "image" || useAutoImage;
-const imageSrc =
+const rawImageSrc =
 	backgroundConfig.type === "image" ? backgroundConfig.src : banner;
+const imageSrc =
+	typeof rawImageSrc === "string" ? rawImageSrc : rawImageSrc?.light;
 const imagePosition =
 	backgroundConfig.type === "image"
 		? backgroundConfig.position
@@ -81,8 +104,80 @@ const backgroundColorStyle = `background-color: color-mix(in oklch, ${background
                 {siteConfig.title}
             </div>
         </a>
-        <div class="hidden md:flex">
+        <div class="hidden md:flex items-center gap-0.5">
             {links.map((l) => {
+                if (l.children && l.children.length > 0) {
+                    const activeChild = l.children.find(
+                        (c) =>
+                            isActiveLink(c.url, currentPath, c.external) ||
+                            (c.url === "/passage/" &&
+                                currentPath.startsWith(url("/posts/"))),
+                    );
+                    const groupActive = Boolean(activeChild);
+                    const displayLabel = activeChild ? activeChild.name : l.name;
+                    return (
+                        <div class="nav-dropdown relative" data-nav-group data-default-label={l.name}>
+                            <a
+                                aria-label={displayLabel}
+                                aria-haspopup="true"
+                                href={l.external ? l.url : url(l.url)}
+                                target={l.external ? "_blank" : null}
+                                rel={l.external ? "noopener noreferrer" : null}
+                                class:list={[
+                                    "nav-dropdown-trigger btn-plain scale-animation rounded-lg h-11 font-bold px-4 active:scale-95",
+                                    { "nav-link-active": groupActive },
+                                ]}
+                                data-nav-group-trigger
+                            >
+                                <div class="flex items-center gap-0.5">
+                                    <span class="nav-dropdown-label inline-block" data-nav-group-label>{displayLabel}</span>
+                                    <Icon
+                                        name="material-symbols:keyboard-arrow-down-rounded"
+                                        aria-hidden="true"
+                                        class="nav-dropdown-chevron text-[1.15rem] opacity-70"
+                                    />
+                                </div>
+                            </a>
+                            <div class="nav-dropdown-menu absolute left-1/2 top-full pt-2 z-50">
+                                <div class="nav-dropdown-panel float-panel min-w-[8.5rem] p-1.5 flex flex-col gap-0.5 shadow-xl">
+                                    {l.children.map((child, idx) => {
+                                        const childActive =
+                                            isActiveLink(child.url, currentPath, child.external) ||
+                                            (child.url === "/passage/" &&
+                                                currentPath.startsWith(url("/posts/")));
+                                        return (
+                                            <>
+                                                {child.dividerBefore && (
+                                                    <div class="my-1 mx-2 border-t border-black/10 dark:border-white/10"></div>
+                                                )}
+                                                <a
+                                                    href={child.external ? child.url : url(child.url)}
+                                                    target={child.external ? "_blank" : null}
+                                                    rel={child.external ? "noopener noreferrer" : null}
+                                                    aria-current={childActive ? "page" : null}
+                                                    style={`--item-idx: ${idx};`}
+                                                    class:list={[
+                                                        "nav-dropdown-item flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-sm font-bold text-75 hover:bg-[var(--btn-plain-bg-hover)] hover:text-[var(--primary)]",
+                                                        { "nav-link-active": childActive },
+                                                    ]}
+                                                    data-nav-link={child.external ? null : child.url}
+                                                    data-nav-label={child.name}
+                                                >
+                                                    <span>{child.name}</span>
+                                                    <Icon
+                                                        name="material-symbols:chevron-right-rounded"
+                                                        aria-hidden="true"
+                                                        class="nav-dropdown-item-arrow text-base opacity-40"
+                                                    />
+                                                </a>
+                                            </>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        </div>
+                    );
+                }
                 const active = isActiveLink(l.url, currentPath, l.external);
                 return <a aria-label={l.name} href={l.external ? l.url : url(l.url)} target={l.external ? "_blank" : null}
                           rel={l.external ? "noopener noreferrer" : null}
@@ -101,12 +196,22 @@ const backgroundColorStyle = `background-color: color-mix(in oklch, ${background
             })}
         </div>
         <div class="flex">
-            <!--<SearchPanel client:load>-->
             <Search client:idle></Search>
             {!siteConfig.themeColor.fixed && (
                     <button type="button" aria-label="显示设置" aria-controls="display-setting" aria-expanded="false" class="btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90" id="display-settings-switch">
                         <Icon name="material-symbols:palette-outline" aria-hidden="true" class="text-[1.25rem]"></Icon>
                     </button>
+            )}
+            {zenBgEnabled && (
+                <button
+                    type="button"
+                    aria-label="进入纯净背景模式"
+                    title="纯净背景"
+                    class="btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90"
+                    id="zen-bg-switch"
+                >
+                    <Icon name="material-symbols:wallpaper-rounded" aria-hidden="true" class="text-[1.25rem]"></Icon>
+                </button>
             )}
             <LightDarkSwitch client:idle></LightDarkSwitch>
             <button type="button" aria-label="打开导航菜单" aria-controls="nav-menu-panel" aria-expanded="false" name="Nav Menu" class="btn-plain scale-animation rounded-lg w-11 h-11 active:scale-90 md:!hidden" id="nav-menu-switch">
@@ -176,7 +281,7 @@ async function loadPagefind() {
         const pagefind = await import(scriptUrl);
 
         await pagefind.options({
-            excerptLength: 20
+            excerptLength: 32
         });
 
         window.pagefind = pagefind;
@@ -210,23 +315,166 @@ if (document.readyState === 'loading') {
 }
 </script>}
 
+<style>
+.nav-dropdown-menu {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform-origin: top center;
+    transform: translate(-50%, -8px) scale(0.95);
+    transition:
+        opacity 140ms ease-out,
+        transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 140ms ease-out;
+}
+
+.nav-dropdown:hover .nav-dropdown-menu,
+.nav-dropdown:focus-within .nav-dropdown-menu {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translate(-50%, 0) scale(1);
+    transition:
+        opacity 200ms cubic-bezier(0.16, 1, 0.3, 1),
+        transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+        visibility 200ms ease;
+}
+
+.nav-dropdown-chevron {
+    transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nav-dropdown:hover .nav-dropdown-chevron,
+.nav-dropdown:focus-within .nav-dropdown-chevron {
+    transform: rotate(180deg);
+}
+
+.nav-dropdown-panel {
+    background: color-mix(in oklch, var(--float-panel-bg) 92%, transparent);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+}
+
+.nav-dropdown-item {
+    opacity: 0;
+    transform: translateY(-4px);
+    transition:
+        opacity 160ms ease,
+        transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+        background-color 150ms ease,
+        color 150ms ease;
+}
+
+.nav-dropdown:hover .nav-dropdown-item,
+.nav-dropdown:focus-within .nav-dropdown-item {
+    opacity: 1;
+    transform: translateY(0);
+    transition-delay: calc(var(--item-idx, 0) * 28ms), calc(var(--item-idx, 0) * 28ms), 0ms, 0ms;
+}
+
+.nav-dropdown-item-arrow {
+    transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease;
+}
+
+.nav-dropdown-item:hover .nav-dropdown-item-arrow,
+.nav-dropdown-item.nav-link-active .nav-dropdown-item-arrow {
+    opacity: 0.9;
+    transform: translateX(2px);
+}
+
+.nav-dropdown-item.nav-link-active {
+    color: var(--primary);
+    background: var(--btn-plain-bg-hover);
+}
+
+@keyframes nav-label-swap {
+    0% {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.nav-dropdown-label.is-swapping {
+    animation: nav-label-swap 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nav-dropdown-menu,
+    .nav-dropdown-chevron,
+    .nav-dropdown-item,
+    .nav-dropdown-item-arrow {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+</style>
+
 <script is:inline define:vars={{ baseUrl: import.meta.env.BASE_URL }}>
 function updateNavActive() {
-    const currentPath = window.location.pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    const currentPath = current.replace(/\/$/, '');
+    const postsPrefix = (baseUrl + '/posts').replace(/\/+/g, '/').replace(/\/$/, '');
 
-    document.querySelectorAll('[data-nav-link], [data-nav-menu-link]').forEach((element) => {
-        const rawUrl = element.getAttribute('data-nav-link') || element.getAttribute('data-nav-menu-link');
-        if (!rawUrl) return;
+    const matchesUrl = (rawUrl) => {
         const resolved = (baseUrl + '/' + rawUrl).replace(/\/+/g, '/').replace(/\/$/, '');
-        const active = rawUrl === '/' ? currentPath === resolved : currentPath === resolved || currentPath.startsWith(resolved + '/');
-        element.classList.toggle('nav-link-active', active && element.hasAttribute('data-nav-link'));
-        element.classList.toggle('nav-menu-active', active && element.hasAttribute('data-nav-menu-link'));
-        if (active) element.setAttribute('aria-current', 'page');
-        else element.removeAttribute('aria-current');
+        if (rawUrl === '/') return currentPath === resolved;
+        if (rawUrl === '/passage/' && (currentPath === postsPrefix || currentPath.startsWith(postsPrefix + '/'))) {
+            return true;
+        }
+        return currentPath === resolved || currentPath.startsWith(resolved + '/');
+    };
+
+    document.querySelectorAll('[data-nav-link]').forEach((el) => {
+        const rawUrl = el.getAttribute('data-nav-link');
+        if (!rawUrl) return;
+        const active = matchesUrl(rawUrl);
+        el.classList.toggle('nav-link-active', active);
+        if (active) el.setAttribute('aria-current', 'page');
+        else el.removeAttribute('aria-current');
     });
+
+    document.querySelectorAll('[data-nav-group]').forEach((group) => {
+        const trigger = group.querySelector('[data-nav-group-trigger]');
+        const labelEl = group.querySelector('[data-nav-group-label]');
+        if (!trigger) return;
+        const activeChild = group.querySelector('.nav-dropdown-item.nav-link-active');
+        const isActive = Boolean(activeChild);
+        trigger.classList.toggle('nav-link-active', isActive);
+
+        if (labelEl) {
+            const defaultLabel = group.getAttribute('data-default-label') || '';
+            const nextLabel = activeChild?.getAttribute('data-nav-label') || defaultLabel;
+            if (nextLabel && labelEl.textContent !== nextLabel) {
+                labelEl.textContent = nextLabel;
+                trigger.setAttribute('aria-label', nextLabel);
+                labelEl.classList.remove('is-swapping');
+                void labelEl.offsetWidth;
+                labelEl.classList.add('is-swapping');
+            }
+        }
+    });
+
+    document.querySelectorAll('[data-nav-menu-link]').forEach((el) => {
+        const rawUrl = el.getAttribute('data-nav-menu-link');
+        if (!rawUrl) return;
+        const active = matchesUrl(rawUrl);
+        el.classList.toggle('nav-menu-active', active);
+        if (active) el.setAttribute('aria-current', 'page');
+        else el.removeAttribute('aria-current');
+    });
+
+    // Blur focused dropdown item on navigation so :focus-within collapses cleanly
+    if (document.activeElement instanceof HTMLElement && document.activeElement.closest('.nav-dropdown')) {
+        document.activeElement.blur();
+    }
 }
 
 updateNavActive();
+
 if (window.swup) {
     window.swup.hooks.on('page:view', updateNavActive);
 } else {

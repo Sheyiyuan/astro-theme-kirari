@@ -85,6 +85,52 @@
         display: none;
     }
 
+    /*
+     * One look for every native scroll container, matching the page scrollbar
+     * (OverlayScrollbars): a slim rounded handle on a transparent track, colored
+     * by --scrollbar-bg (already light/dark aware). Add .scroll-soft to opt in.
+     * Kept in @layer components so higher-specificity modifiers such as
+     * `.toc-scroll.toc-scroll-rail` can cleanly hide scrollbars when needed.
+     */
+    .scroll-soft,
+    .toc-scroll,
+    .tab-header {
+        scrollbar-width: thin;
+        scrollbar-color: var(--scrollbar-bg) transparent;
+    }
+    .scroll-soft::-webkit-scrollbar,
+    .toc-scroll::-webkit-scrollbar,
+    .tab-header::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+    }
+    .scroll-soft::-webkit-scrollbar-track,
+    .toc-scroll::-webkit-scrollbar-track,
+    .tab-header::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    .scroll-soft::-webkit-scrollbar-thumb,
+    .toc-scroll::-webkit-scrollbar-thumb,
+    .tab-header::-webkit-scrollbar-thumb {
+        background-color: var(--scrollbar-bg);
+        background-clip: content-box;
+        border: 3px solid transparent;
+        border-radius: 9999px;
+    }
+    .scroll-soft::-webkit-scrollbar-thumb:hover,
+    .toc-scroll::-webkit-scrollbar-thumb:hover,
+    .tab-header::-webkit-scrollbar-thumb:hover {
+        background-color: var(--scrollbar-bg-hover);
+    }
+    .scroll-soft::-webkit-scrollbar-thumb:active,
+    .toc-scroll::-webkit-scrollbar-thumb:active,
+    .tab-header::-webkit-scrollbar-thumb:active {
+        background-color: var(--scrollbar-bg-active);
+    }
+    .toc-scroll {
+        scrollbar-gutter: stable;
+    }
+
     .text-90 {
         @apply text-black/90 dark:text-white/90
     }
@@ -92,7 +138,7 @@
         @apply text-black/75 dark:text-white/75
     }
     .text-50 {
-        @apply text-black/50 dark:text-white/50
+        @apply text-black/65 dark:text-white/65
     }
     .text-30 {
         @apply text-black/30 dark:text-white/30
@@ -195,4 +241,153 @@
         color: var(--codeblock-bg);
     }
   }
+}
+
+/* In-article search locate highlights (CSS Custom Highlight API + fallback) */
+::highlight(search-hit) {
+    background-color: oklch(0.86 0.12 var(--hue) / 0.45);
+    color: inherit;
+}
+
+::highlight(search-hit-active) {
+    background-color: oklch(0.72 0.18 var(--hue) / 0.72);
+    color: white;
+}
+
+:root.dark::highlight(search-hit) {
+    background-color: oklch(0.55 0.14 var(--hue) / 0.42);
+    color: inherit;
+}
+
+:root.dark::highlight(search-hit-active) {
+    background-color: oklch(0.72 0.16 var(--hue) / 0.75);
+    color: oklch(0.15 0.02 var(--hue));
+}
+
+mark.search-locate-mark {
+    background-color: oklch(0.86 0.12 var(--hue) / 0.45);
+    color: inherit;
+    border-radius: 0.25rem;
+    padding: 0 0.125rem;
+}
+
+mark.search-locate-mark-active {
+    background-color: oklch(0.68 0.18 var(--hue) / 0.8);
+    color: white;
+    box-shadow: 0 0 0 2px oklch(0.68 0.18 var(--hue) / 0.28);
+}
+
+:root.dark mark.search-locate-mark {
+    background-color: oklch(0.55 0.14 var(--hue) / 0.42);
+}
+
+:root.dark mark.search-locate-mark-active {
+    background-color: oklch(0.75 0.16 var(--hue) / 0.85);
+    color: oklch(0.15 0.02 var(--hue));
+}
+
+@keyframes search-locate-flash {
+    0%, 100% {
+        background-color: transparent;
+    }
+    25%, 65% {
+        background-color: oklch(0.72 0.16 var(--hue) / 0.22);
+    }
+}
+
+.search-locate-heading-flash {
+    border-radius: 0.5rem;
+    animation: search-locate-flash 1.6s ease-out;
+}
+
+.search-locate-bar {
+    position: fixed;
+    left: 50%;
+    bottom: 1.25rem;
+    transform: translateX(-50%);
+    z-index: 48;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    max-width: calc(100vw - 1.5rem);
+    padding: 0.45rem 0.65rem 0.45rem 0.875rem;
+    border-radius: 9999px;
+    background-color: color-mix(in oklch, var(--float-panel-bg) 88%, transparent);
+    border: 1px solid color-mix(in oklch, var(--line-color) 100%, transparent);
+    -webkit-backdrop-filter: blur(var(--glass-blur, 12px));
+    backdrop-filter: blur(var(--glass-blur, 12px));
+    box-shadow: 0 10px 28px -8px rgba(0, 0, 0, 0.22);
+    color: var(--btn-content);
+    font-size: 0.8125rem;
+    line-height: 1.2;
+}
+
+:root.dark .search-locate-bar {
+    color: rgba(255, 255, 255, 0.88);
+    box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.55);
+}
+
+.search-locate-query {
+    font-weight: 600;
+    color: var(--primary);
+    max-width: 11rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.search-locate-count {
+    font-variant-numeric: tabular-nums;
+    opacity: 0.75;
+    white-space: nowrap;
+}
+
+.search-locate-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.search-locate-btn {
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 9999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: inherit;
+    background: transparent;
+    transition: background-color 150ms ease, color 150ms ease;
+    cursor: pointer;
+}
+
+.search-locate-btn:hover {
+    background-color: var(--btn-plain-bg-hover);
+    color: var(--primary);
+}
+
+.search-locate-btn:active {
+    background-color: var(--btn-plain-bg-active);
+}
+
+/* Sidebar category/tag chips (shared by the sidebar widgets and the filter panel) */
+.filter-chip {
+    transition: background-color 150ms ease, outline-color 150ms ease;
+}
+
+.filter-chip[data-selected="true"],
+.filter-chip[data-current="true"] {
+    outline: 2px solid var(--primary);
+    background-color: var(--btn-regular-bg-hover);
+}
+
+.filter-chip-count {
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    line-height: 1;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--primary);
 }

@@ -6,14 +6,17 @@
     "dev": "astro dev",
     "start": "astro dev",
     "check": "astro check",
+    "typ": "node scripts/check-copywriting.js",
     "build": "astro build && pagefind --site dist",
     "preview": "astro preview",
     "astro": "astro",
     "type-check": "tsc --noEmit --isolatedDeclarations",
     "new": "node scripts/new-content.js",
     "new-post": "node scripts/new-post.js",
+    "clean:examples": "node scripts/clean-examples.js",
     "format": "biome format --write ./src",
     "lint": "biome check --write ./src",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
     "preinstall": "npx only-allow pnpm"
   },
   "dependencies": {
@@ -72,6 +75,8 @@
     "@types/markdown-it": "^14.1.2",
     "@types/mdast": "^4.0.4",
     "@types/sanitize-html": "^2.16.0",
+    "node-addon-api": "^8.9.2",
+    "node-gyp": "^13.1.0",
     "postcss-import": "^16.1.1"
   },
   "packageManager": "pnpm@9.14.4"

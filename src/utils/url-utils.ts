@@ -69,5 +69,8 @@ export function isActiveLink(
 		return normalizedLink === normalizedCurrent;
 	}
 
-	return normalizedCurrent === normalizedLink || normalizedCurrent.startsWith(`${normalizedLink}/`);
+	return (
+		normalizedCurrent === normalizedLink ||
+		normalizedCurrent.startsWith(`${normalizedLink}/`)
+	);
 }

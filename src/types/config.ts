@@ -32,16 +32,6 @@ export type SiteConfig = {
 		hue: number;
 		fixed: boolean;
 	};
-	banner: {
-		enable: boolean;
-		src: string;
-		position?: "top" | "center" | "bottom";
-		credit: {
-			enable: boolean;
-			text: string;
-			url?: string;
-		};
-	};
 	toc: {
 		enable: boolean;
 		depth: 1 | 2 | 3;
@@ -68,6 +58,16 @@ export type SiteConfig = {
 		zIndex?: number;
 	};
 
+	/** 纯净背景模式（空屏赏图）配置 */
+	zenBg?: {
+		/** 是否启用导航栏纯净背景切换按钮（默认 true） */
+		enable?: boolean;
+		/** 可选电子签名图路径（相对 public/，如 "/images/signature.svg"） */
+		signature?: string;
+		/** 退出提示文案（可选） */
+		hint?: string;
+	};
+
 	favicon: Favicon[];
 };
 
@@ -79,7 +79,8 @@ export type SiteBackground =
 	  }
 	| {
 			type: "image";
-			src: string;
+			/** 单图，或按亮/暗模式分别指定 */
+			src: string | { light: string; dark: string };
 			position?: "top" | "center" | "bottom";
 			basePath?: string;
 			opacity?: number;
@@ -115,10 +116,41 @@ export enum HomeSectionPreset {
 	Posts = 1,
 }
 
+export type HomePageConfig = {
+	sections: readonly HomeSectionPreset[];
+	recentEssays: {
+		count: number;
+	};
+	recentPosts: {
+		count: number;
+	};
+	/** 首页近况状态条（可选） */
+	nowStatus?: {
+		enable: boolean;
+		label: string;
+		text: string;
+		updated?: string;
+		icon?: string;
+		link?: string;
+	};
+	/** 首页首次进入轻量开场动画（每会话仅播放一次，可选） */
+	introAnimation?: {
+		enable: boolean;
+		/** 开场动画持续时长（ms，默认 900） */
+		durationMs?: number;
+		/** 可选电子签名图路径（相对 public/） */
+		signature?: string;
+		/** 可选副标题文案 */
+		subtitle?: string;
+	};
+};
+
 export type NavBarLink = {
 	name: string;
 	url: string;
 	external?: boolean;
+	children?: (NavBarLink | LinkPreset)[];
+	dividerBefore?: boolean;
 };
 
 export type NavBarConfig = {
@@ -134,7 +166,8 @@ export type NavBarBackground =
 	  }
 	| {
 			type: "image";
-			src: string;
+			/** 单图，或按亮/暗模式分别指定 */
+			src: string | { light: string; dark: string };
 			position?: "top" | "center" | "bottom";
 			basePath?: string;
 			opacity?: number;

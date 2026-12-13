@@ -3,39 +3,55 @@ import ArchivePanel from "@components/ArchivePanel.svelte";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
-import { getNoteUrlBySlug, getPostUrlBySlug } from "@utils/url-utils";
-import { getSortedNotesList, getSortedPostsList } from "../utils/content-utils";
+import { type ArchiveListItem, sortArchiveItems } from "@utils/archive-list";
+import {
+	getSortedEssays,
+	getSortedNotesList,
+	getSortedPostsList,
+} from "@utils/content-utils";
+import { getEssayDisplayTitle, getEssayRouteSlug } from "@utils/essay-utils";
+import { getNoteUrlBySlug, getPostUrlBySlug, url } from "@utils/url-utils";
 
-const [sortedPostsList, sortedNotesList] = await Promise.all([
+const [sortedPostsList, sortedNotesList, sortedEssays] = await Promise.all([
 	getSortedPostsList(),
 	getSortedNotesList(),
+	getSortedEssays(),
 ]);
 
-const mergedList = [
-	...sortedPostsList.map((item) => ({
-		slug: item.slug,
-		url: getPostUrlBySlug(item.slug),
-		data: item.data,
-	})),
-	...sortedNotesList.map((item) => ({
-		slug: item.slug,
-		url: getNoteUrlBySlug(item.slug),
-		data: item.data,
-	})),
-].sort((a, b) => {
-	const pinA = Number(a.data.pin ?? 0);
-	const pinB = Number(b.data.pin ?? 0);
-	if (pinA !== pinB) return pinB - pinA;
-
-	const dateA = new Date(a.data.published).getTime();
-	const dateB = new Date(b.data.published).getTime();
-	if (dateA !== dateB) return dateB - dateA;
-
-	return a.slug.localeCompare(b.slug);
-});
+const mergedList: ArchiveListItem[] = sortArchiveItems([
+	...sortedPostsList.map(
+		(item): ArchiveListItem => ({
+			slug: item.slug,
+			url: getPostUrlBySlug(item.slug),
+			kind: "post",
+			data: item.data,
+		}),
+	),
+	...sortedNotesList.map(
+		(item): ArchiveListItem => ({
+			slug: item.slug,
+			url: getNoteUrlBySlug(item.slug),
+			kind: "note",
+			data: item.data,
+		}),
+	),
+	...sortedEssays.map(
+		(entry): ArchiveListItem => ({
+			slug: entry.slug,
+			url: url(`/essays/${getEssayRouteSlug(entry)}/`),
+			kind: "essay",
+			data: {
+				title: getEssayDisplayTitle(entry),
+				tags: entry.data.tags ?? [],
+				category: "",
+				published: entry.data.published,
+				pin: entry.data.pin,
+			},
+		}),
+	),
+]);
 ---
 
 <MainGridLayout title={i18n(I18nKey.archive)} sidebarContentType="all">
     <ArchivePanel sortedPosts={mergedList} client:only="svelte"></ArchivePanel>
 </MainGridLayout>
-

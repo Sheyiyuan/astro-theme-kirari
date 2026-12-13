@@ -23,6 +23,7 @@ import { pluginLanguageBadge } from "./src/plugins/expressive-code/language-badg
 import { AdmonitionComponent } from "./src/plugins/rehype-component-admonition.mjs";
 import { BilibiliComponent } from "./src/plugins/rehype-component-bilibili.mjs";
 import { GithubCardComponent } from "./src/plugins/rehype-component-github-card.mjs";
+import { rehypeHeadingHierarchy } from "./src/plugins/rehype-heading-hierarchy.mjs";
 import { parseDirectiveNode } from "./src/plugins/remark-directive-rehype.js";
 import { remarkEssaysGallery } from "./src/plugins/remark-essays-gallery.js";
 import { remarkExcerpt } from "./src/plugins/remark-excerpt.js";
@@ -128,6 +129,7 @@ export default defineConfig({
 		rehypePlugins: [
 			rehypeKatex,
 			rehypeSlug,
+			rehypeHeadingHierarchy,
 			[
 				rehypeComponents,
 				{

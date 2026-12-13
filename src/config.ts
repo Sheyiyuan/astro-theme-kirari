@@ -3,6 +3,7 @@ import type {
 	FriendsConfig,
 	GiscusConfig,
 	GlassConfig,
+	HomePageConfig,
 	LicenseConfig,
 	NavBarConfig,
 	ProfileConfig,
@@ -37,30 +38,6 @@ export const siteConfig: SiteConfig = {
 		 */
 		fixed: false,
 	},
-	banner: {
-		/**
-		 * 是否启用顶部横幅图（通常在首页/列表页更明显）。
-		 */
-		enable: true,
-		/**
-		 * 横幅图片路径：
-		 * - 不以 '/' 开头：相对 `src/`（例如 `assets/images/...`）
-		 * - 以 '/' 开头：相对 `public/`（例如 `/images/...`）
-		 */
-		src: "assets/images/demo-banner.svg",
-		/**
-		 * 等价于 CSS 的 `object-position`（仅支持：'top' | 'center' | 'bottom'）。
-		 */
-		position: "center",
-		credit: {
-			/** 是否展示横幅图片署名/来源信息 */
-			enable: false,
-			/** 署名文案 */
-			text: "",
-			/** （可选）跳转到原图/作者页面的链接 */
-			url: "",
-		},
-	},
 	toc: {
 		/** 是否在文章页右侧展示目录（TOC） */
 		enable: true,
@@ -69,12 +46,15 @@ export const siteConfig: SiteConfig = {
 	},
 	background: {
 		type: "image",
-		/** 背景资源路径：`src/` 下相对路径或 `public/` 绝对路径 */
-		src: "assets/images/bg.svg",
+		/** 背景资源路径：`src/` 下相对路径或 `public/` 绝对路径，支持单图或亮/暗双图 */
+		src: {
+			light: "assets/images/bg-light.webp",
+			dark: "assets/images/bg-dark.webp",
+		},
 		/** 背景图位置（等价 object-position） */
 		position: "center",
 		/** 背景图不透明度（0~1） */
-		opacity: 0.7,
+		opacity: 0.75,
 	},
 	mouseSpark: {
 		/** 是否启用全局鼠标特效 */
@@ -93,6 +73,12 @@ export const siteConfig: SiteConfig = {
 		enableTrail: true,
 		/** Canvas 层级 */
 		zIndex: 9999,
+	},
+	zenBg: {
+		/** 是否启用纯净背景（空屏赏图）模式 */
+		enable: true,
+		/** 可选：电子签名 SVG 路径（放 public/ 下，如 "/images/signature.svg"） */
+		// signature: "/images/signature.svg",
 	},
 	favicon: [
 		{
@@ -117,12 +103,17 @@ export const navBarConfig: NavBarConfig = {
 	 *    { name: "GitHub", url: "https://github.com/<name>", external: true },
 	 */
 	links: [
-		LinkPreset.Home,
-		LinkPreset.About,
 		LinkPreset.Archive,
-		LinkPreset.Passage,
-		LinkPreset.Notes,
-		LinkPreset.Essays,
+		{
+			name: "文集",
+			url: "/passage/",
+			children: [LinkPreset.Passage, LinkPreset.Notes, LinkPreset.Essays],
+		},
+		{
+			name: "工坊",
+			url: "/projects/",
+		},
+		LinkPreset.About,
 		LinkPreset.Friends,
 		{
 			name: "GitHub",
@@ -137,7 +128,7 @@ export const navBarConfig: NavBarConfig = {
  * - sections：控制首页展示顺序/显示哪些板块（类似导航栏 links 数组）
  * - recentPosts：控制各板块展示数量
  */
-export const homePageConfig = {
+export const homePageConfig: HomePageConfig = {
 	sections: [HomeSectionPreset.Essays, HomeSectionPreset.Posts],
 	recentEssays: {
 		count: 4,
@@ -145,7 +136,16 @@ export const homePageConfig = {
 	recentPosts: {
 		count: 4,
 	},
-} as const;
+	nowStatus: {
+		enable: true,
+		label: "NOW",
+		text: "正在使用 Kirari 搭建个人博客",
+	},
+	introAnimation: {
+		enable: true,
+		durationMs: 900,
+	},
+};
 
 export const profileConfig: ProfileConfig = {
 	/**
@@ -153,7 +153,7 @@ export const profileConfig: ProfileConfig = {
 	 * - 不以 '/' 开头：相对 `src/`
 	 * - 以 '/' 开头：相对 `public/`
 	 */
-	avatar: "assets/images/avatar.png",
+	avatar: "assets/images/avatar.webp",
 	name: "作者",
 	bio: "一个博客作者",
 	/** 社交链接：`icon` 使用 iconify 图标名（项目中通过 `astro-icon` 渲染） */
