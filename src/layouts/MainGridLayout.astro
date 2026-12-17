@@ -1,5 +1,4 @@
 ---
-import { getCollection } from "astro:content";
 import BackToTop from "@components/control/BackToTop.astro";
 import FilterPanel from "@components/FilterPanel.svelte";
 import Footer from "@components/Footer.astro";
@@ -10,6 +9,7 @@ import MobileToc from "../components/widget/MobileToc.astro";
 import SiteStats from "../components/widget/SiteStats.astro";
 import TOC from "../components/widget/TOC.astro";
 import { siteConfig } from "../config";
+import { getSiteStats } from "../utils/site-stats";
 import { pathsEqual, url } from "../utils/url-utils";
 import Layout from "./Layout.astro";
 
@@ -55,17 +55,7 @@ const isRightTocRoute =
 const hasRightToc =
 	siteConfig.toc.enable && isRightTocRoute && headings.length > 0;
 
-const [postsCount, notesCount, essaysCount] = await Promise.all([
-	getCollection("posts", ({ data }) =>
-		import.meta.env.PROD ? data.draft !== true : true,
-	).then((items) => items.length),
-	getCollection("notes", ({ data }) =>
-		import.meta.env.PROD ? data.draft !== true : true,
-	).then((items) => items.length),
-	getCollection("essays", ({ data }) =>
-		import.meta.env.PROD ? data.draft !== true : true,
-	).then((items) => items.length),
-]);
+const siteStats = await getSiteStats();
 
 const startDateValue = siteConfig.siteStartDate ?? "2025-01-01";
 const startDate = new Date(startDateValue);
@@ -140,7 +130,13 @@ const isHomePage = pathsEqual(Astro.url.pathname, url("/"));
                         </div>
                     </div>
                     <div class="shrink-0">
-                        <SiteStats runtimeDays={runtimeDays} postsCount={postsCount} notesCount={notesCount} essaysCount={essaysCount}></SiteStats>
+                        <SiteStats
+                            runtimeDays={runtimeDays}
+                            postsCount={siteStats.postsCount}
+                            notesCount={siteStats.notesCount}
+                            essaysCount={siteStats.essaysCount}
+                            totalWords={siteStats.totalWords}
+                        ></SiteStats>
                     </div>
                 </div>
             </aside>

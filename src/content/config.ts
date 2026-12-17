@@ -35,6 +35,10 @@ const postsCollection = defineCollection({
 		tags: z.array(z.string()).optional().default([]),
 		/** 分类名称 */
 		category: z.string().optional().nullable().default(""),
+		/** 所属专题/系列名称（同专题 2 篇以上时自动按序展示专题目录） */
+		series: z.string().optional().default(""),
+		/** 专题内排序序号（数字越小越靠前） */
+		seriesOrder: z.number().int().optional(),
 		/** 文章语言代码 */
 		lang: z.string().optional().default(""),
 		/** 是否启用评论 */
@@ -76,6 +80,10 @@ const notesCollection = defineCollection({
 		tags: z.array(z.string()).optional().default([]),
 		/** 分类名称 */
 		category: z.string().optional().nullable().default(""),
+		/** 所属专题/系列名称（同专题 2 篇以上时自动按序展示专题目录） */
+		series: z.string().optional().default(""),
+		/** 专题内排序序号（数字越小越靠前） */
+		seriesOrder: z.number().int().optional(),
 		/** 笔记语言代码 */
 		lang: z.string().optional().default(""),
 		/** 是否启用评论 */
