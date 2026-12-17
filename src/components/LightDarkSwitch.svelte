@@ -81,8 +81,8 @@ function handleFocusOut(event: FocusEvent) {
         </div>
     </button>
 
-    <div id="light-dark-panel" role="menu" aria-label="主题模式" aria-hidden={!panelOpen} class="hidden lg:block absolute transition float-panel-closed top-11 -right-2 pt-5" >
-        <div class="card-base float-panel p-2">
+    <div id="light-dark-panel" role="menu" aria-label="主题模式" aria-hidden={!panelOpen} class="hidden lg:block absolute transition float-panel-closed top-11 right-0 pt-5" >
+        <div class="card-base float-panel p-2 max-w-[calc(100vw-2rem)]">
             <button type="button" role="menuitemradio" aria-checked={mode === LIGHT_MODE} class="flex transition whitespace-nowrap items-center !justify-start w-full btn-plain scale-animation rounded-lg h-9 px-3 font-medium active:scale-95 mb-0.5"
                     class:current-theme-btn={mode === LIGHT_MODE}
                     onclick={() => switchScheme(LIGHT_MODE)}
