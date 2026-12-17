@@ -5,7 +5,12 @@ export interface ProjectItem {
 	tagline: string;
 	status: ProjectStatus;
 	statusLabel: string;
+	/** 兜底 Iconify 图标名（未配置 iconUrl 或图片加载失败时显示） */
 	icon: string;
+	/** 可选：项目自定义图标地址，支持外链 URL（https://...）或 public/ 下站内路径（如 /images/projects/demo.webp） */
+	iconUrl?: string;
+	/** 可选：自定义图标缩放模式，默认 contain（适合透明底 Logo），cover 适合方形头像/全幅图标 */
+	iconFit?: "contain" | "cover";
 	tags: string[];
 	repo?: string;
 	link?: string;
